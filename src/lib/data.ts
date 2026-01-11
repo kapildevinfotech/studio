@@ -1,96 +1,144 @@
 import type { Student } from './definitions';
+import { google } from 'googleapis';
+import { getGoogleSheetsClient } from './sheets';
 
-let students: Student[] = [
-  {
-    id: '1',
-    name: 'Aarav Sharma',
-    age: 12,
-    address: '123, Gandhi Nagar, Mumbai',
-    phone: '9876543210',
-    feesAmount: 500,
-    enrollmentDate: new Date('2023-04-15'),
-    dueDate: new Date('2024-08-10'),
-    feesStatus: 'Paid',
-  },
-  {
-    id: '2',
-    name: 'Diya Patel',
-    age: 14,
-    address: '456, Nehru Street, Delhi',
-    phone: '9123456780',
-    feesAmount: 500,
-    enrollmentDate: new Date('2023-05-20'),
-    dueDate: new Date('2024-07-26'),
-    feesStatus: 'Due',
-  },
-  {
-    id: '3',
-    name: 'Rohan Mehta',
-    age: 11,
-    address: '789, Tagore Road, Bengaluru',
-    phone: '8765432109',
-    feesAmount: 500,
-    enrollmentDate: new Date('2024-01-10'),
-    dueDate: new Date('2024-08-30'),
-    feesStatus: 'Paid',
-  },
-  {
-    id: '4',
-    name: 'Priya Singh',
-    age: 15,
-    address: '101, Subhash Lane, Kolkata',
-    phone: '7890123456',
-    feesAmount: 500,
-    enrollmentDate: new Date('2023-11-01'),
-    dueDate: new Date('2024-08-05'),
-    feesStatus: 'Due',
-  },
-  {
-    id: '5',
-    name: 'Arjun Kumar',
-    age: 13,
-    address: '212, Azad Avenue, Chennai',
-    phone: '6789012345',
-    feesAmount: 500,
-    enrollmentDate: new Date('2024-02-25'),
-    dueDate: new Date('2024-07-16'),
-    feesStatus: 'Due',
-  },
-];
+const SPREADSHEET_ID = process.env.GOOGLE_SHEETS_SHEET_ID;
+const SHEET_NAME = 'Students'; // Assuming the sheet is named 'Students'
 
-// Simulate network latency
-const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
+const sheets = google.sheets('v4');
+
+function rowToStudent(row: any[]): Student {
+  return {
+    id: row[0],
+    name: row[1],
+    age: parseInt(row[2], 10),
+    address: row[3],
+    phone: row[4],
+    feesAmount: parseFloat(row[5]),
+    enrollmentDate: new Date(row[6]),
+    dueDate: new Date(row[7]),
+    feesStatus: row[8] as 'Paid' | 'Due',
+  };
+}
+
+function studentToRow(student: Student): any[] {
+  return [
+    student.id,
+    student.name,
+    student.age,
+    student.address,
+    student.phone,
+    student.feesAmount,
+    student.enrollmentDate.toISOString(),
+    student.dueDate.toISOString(),
+    student.feesStatus,
+  ];
+}
+
 
 export async function getStudents(): Promise<Student[]> {
-  await delay(250);
-  return [...students].sort((a, b) => a.name.localeCompare(b.name));
+  const auth = await getGoogleSheetsClient();
+  try {
+    const response = await sheets.spreadsheets.values.get({
+      auth,
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${SHEET_NAME}!A2:I`, // Assuming headers are in row 1
+    });
+
+    const rows = response.data.values;
+    if (rows && rows.length) {
+      return rows.map(rowToStudent).sort((a, b) => a.name.localeCompare(b.name));
+    }
+  } catch (err) {
+    console.error('Error fetching students from Google Sheets:', err);
+  }
+  return [];
 }
 
 export async function getStudentById(id: string): Promise<Student | undefined> {
-    await delay(100);
-    return students.find(s => s.id === id);
+    const allStudents = await getStudents();
+    return allStudents.find(s => s.id === id);
 }
 
-export async function addStudent(student: Omit<Student, 'id'>): Promise<Student> {
-    await delay(300);
-    const newStudent = { ...student, id: String(Date.now()) };
-    students.push(newStudent);
+export async function addStudent(studentData: Omit<Student, 'id'>): Promise<Student> {
+    const auth = await getGoogleSheetsClient();
+    const newId = String(Date.now());
+    const newStudent: Student = { ...studentData, id: newId };
+    
+    const values = [studentToRow(newStudent)];
+
+    await sheets.spreadsheets.values.append({
+        auth,
+        spreadsheetId: SPREADSHEET_ID,
+        range: `${SHEET_NAME}!A:I`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+            values,
+        },
+    });
+
     return newStudent;
 }
 
 export async function updateStudent(id: string, data: Partial<Omit<Student, 'id'>>): Promise<Student | undefined> {
-    await delay(300);
-    const studentIndex = students.findIndex(s => s.id === id);
+    const auth = await getGoogleSheetsClient();
+    const allStudents = await getStudents();
+    const studentIndex = allStudents.findIndex(s => s.id === id);
+
     if (studentIndex > -1) {
-        students[studentIndex] = { ...students[studentIndex], ...data };
-        return students[studentIndex];
+        const studentToUpdate = allStudents[studentIndex];
+        const updatedStudent = { ...studentToUpdate, ...data };
+        const values = [studentToRow(updatedStudent)];
+        
+        // Google Sheets API needs the row number to update.
+        // A2 is row 2, so we add 2 to the 0-based index.
+        const range = `${SHEET_NAME}!A${studentIndex + 2}:I${studentIndex + 2}`; 
+
+        await sheets.spreadsheets.values.update({
+            auth,
+            spreadsheetId: SPREADSHEET_ID,
+            range,
+            valueInputOption: 'USER_ENTERED',
+            requestBody: {
+                values,
+            },
+        });
+        return updatedStudent;
     }
+    
     return undefined;
 }
 
 export async function deleteStudent(id: string): Promise<boolean> {
-    await delay(400);
-    const initialLength = students.length;
-    students = students.filter(s => s.id !== id);
-    return students.length < initialLength;
+    const auth = await getGoogleSheetsClient();
+    const allStudents = await getStudents();
+    const studentIndex = allStudents.findIndex(s => s.id === id);
+
+    if (studentIndex > -1) {
+        // To delete a row, we need to send a batchUpdate request.
+        // This clears the values in the row. A more robust implementation
+        // would be to delete the row itself, but this is simpler.
+        const requests = [{
+            deleteDimension: {
+                range: {
+                    sheetId: 0, // Assuming it's the first sheet
+                    dimension: 'ROWS',
+                    startIndex: studentIndex + 1, // +1 because header is row 1
+                    endIndex: studentIndex + 2,
+                }
+            }
+        }];
+
+        await sheets.spreadsheets.batchUpdate({
+            auth,
+            spreadsheetId: SPREADSHEET_ID,
+            requestBody: {
+                requests,
+            },
+        });
+
+        return true;
+    }
+
+    return false;
 }
