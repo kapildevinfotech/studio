@@ -10,16 +10,22 @@ const handleApiResponse = async (response: Response) => {
         console.error('API Error Response:', errorText);
         throw new Error(`Network response was not ok. Status: ${response.status}`);
     }
-    const result = await response.json();
-    if (result.status === 'error') {
-        console.error('API Error Result:', result.message);
-        throw new Error(result.message);
+    const text = await response.text();
+    try {
+        const result = JSON.parse(text);
+        if (result.status === 'error') {
+            console.error('API Error Result:', result.message);
+            throw new Error(result.message);
+        }
+        return result.data;
+    } catch (e) {
+        console.error("Failed to parse JSON. This might be an issue with your Google Apps Script deployment. Make sure it's deployed to be accessible by 'anyone' and is returning a proper JSON response.", text);
+        throw new Error('Invalid JSON response from server.');
     }
-    return result.data;
 };
 
 export async function getStudents(): Promise<Student[]> {
-  if (!SCRIPT_URL) {
+  if (!SCRIPT_URL || SCRIPT_URL === 'your-google-apps-script-url-here') {
     console.error("Google Apps Script URL is not defined. Please check your .env.local file.");
     return [];
   }
