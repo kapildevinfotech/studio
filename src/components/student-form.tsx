@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
 import type { Student, StudentFormValues } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -19,8 +18,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { saveStudentAction } from '@/app/actions';
@@ -59,8 +56,8 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
       address: student?.address || '',
       phone: student?.phone || '',
       feesAmount: student?.feesAmount || undefined,
-      enrollmentDate: student?.enrollmentDate ? format(new Date(student.enrollmentDate), 'yyyy-MM-dd') : '',
-      dueDate: student?.dueDate ? format(new Date(student.dueDate), 'yyyy-MM-dd') : '',
+      enrollmentDate: student?.enrollmentDate ? student.enrollmentDate.split('T')[0] : '',
+      dueDate: student?.dueDate ? student.dueDate.split('T')[0] : '',
       feesStatus: student?.feesStatus || 'Due',
     },
   });
@@ -171,7 +168,6 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
                     type="date"
                     className="w-full"
                     {...field}
-                    value={field.value ? format(new Date(field.value), 'yyyy-MM-dd') : ''}
                   />
                 </FormControl>
                 <FormMessage />
@@ -189,7 +185,6 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
                     type="date"
                     className="w-full"
                     {...field}
-                    value={field.value ? format(new Date(field.value), 'yyyy-MM-dd') : ''}
                   />
                 </FormControl>
                 <FormMessage />
