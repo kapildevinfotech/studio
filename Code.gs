@@ -1,181 +1,127 @@
+const SHEET_NAME = "Students";
+const HEADERS = ["id", "name", "age", "address", "phone", "feesAmount", "enrollmentDate", "dueDate", "feesStatus"];
 
-const SHEET_NAME = 'Students';
-const lock = LockService.getScriptLock();
-
-// Main entry point for GET requests
 function doGet(e) {
   try {
-    lock.waitLock(30000); // Wait 30 seconds for lock
     const action = e.parameter.action;
-    let data;
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
 
-    if (action === 'getStudents') {
-      data = getStudents();
-    } else {
-      return createJsonResponse({ status: 'error', message: 'Invalid action' });
+    if (action === "getStudents") {
+      const data = sheet.getDataRange().getValues();
+      const headers = data.shift();
+      const students = data.map((row) => {
+        let student = {};
+        row.forEach((value, index) => {
+          student[headers[index]] = value;
+        });
+        return student;
+      });
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", data: students }))
+        .setMimeType(ContentService.MimeType.JSON);
     }
-    
-    return createJsonResponse({ status: 'success', data: data });
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Invalid action" }))
+      .setMimeType(ContentService.MimeType.JSON);
   } catch (error) {
-    return createJsonResponse({ status: 'error', message: error.message });
-  } finally {
-    lock.releaseLock();
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.message }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }
 
-// Main entry point for POST requests
 function doPost(e) {
   try {
-    lock.waitLock(30000); // Wait 30 seconds for lock
     const requestData = JSON.parse(e.postData.contents);
     const action = requestData.action;
     const payload = requestData.payload;
-    let resultData;
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
 
     switch (action) {
-      case 'addStudent':
-        resultData = addStudent(payload);
-        break;
-      case 'updateStudent':
-        resultData = updateStudent(payload);
-        break;
-      case 'deleteStudent':
-        resultData = deleteStudent(payload);
-        break;
+      case "addStudent":
+        return addStudent(sheet, payload);
+      case "updateStudent":
+        return updateStudent(sheet, payload);
+      case "deleteStudent":
+        return deleteStudent(sheet, payload);
       default:
-        return createJsonResponse({ status: 'error', message: 'Invalid action' });
+        return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Invalid action" }))
+          .setMimeType(ContentService.MimeType.JSON);
     }
-
-    return createJsonResponse({ status: 'success', data: resultData });
   } catch (error) {
-    Logger.log('Error in doPost: ' + error.toString());
-    return createJsonResponse({ status: 'error', message: 'Failed to process request: ' + error.message });
-  } finally {
-    lock.releaseLock();
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.message }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 }
 
-// Helper to create a JSON response
-function createJsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
+function getNextId(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return 1;
+  }
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat();
+  return Math.max(...ids) + 1;
+}
+
+function addStudent(sheet, studentData) {
+  const newId = getNextId(sheet);
+  const enrollmentDate = studentData.enrollmentDate ? new Date(studentData.enrollmentDate) : null;
+  const dueDate = studentData.dueDate ? new Date(studentData.dueDate) : null;
+  
+  const newRow = [
+    newId,
+    studentData.name,
+    studentData.age,
+    studentData.address,
+    studentData.phone,
+    studentData.feesAmount,
+    enrollmentDate,
+    dueDate,
+    studentData.feesStatus,
+  ];
+  sheet.appendRow(newRow);
+  return ContentService.createTextOutput(JSON.stringify({ status: "success", data: { id: newId } }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-
-// --- Data Reading Functions ---
-function getSheet() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    throw new Error(`Sheet "${SHEET_NAME}" not found.`);
+function findRowById(sheet, id) {
+  const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+  for (let i = 0; i < data.length; i++) {
+    if (data[i][0] == id) {
+      return i + 2; // Return the actual row number
+    }
   }
-  return sheet;
+  return -1;
 }
 
-function getSheetData() {
-    const sheet = getSheet();
-    return sheet.getDataRange().getValues();
-}
-
-function getStudents() {
-  const data = getSheetData();
-  const headers = data[0];
-  const students = [];
-
-  for (let i = 1; i < data.length; i++) {
-    const row = data[i];
-    // Stop if we hit an empty row
-    if (row.every(cell => cell === '')) break;
-    
-    let student = {};
-    headers.forEach((header, index) => {
-      student[header] = row[index];
-    });
-    students.push(student);
+function updateStudent(sheet, studentData) {
+  const rowNumber = findRowById(sheet, studentData.id);
+  if (rowNumber === -1) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Student not found" }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
-  return students;
-}
+  
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const enrollmentDate = studentData.enrollmentDate ? new Date(studentData.enrollmentDate) : null;
+  const dueDate = studentData.dueDate ? new Date(studentData.dueDate) : null;
 
-
-// --- Data Writing Functions (CRUD) ---
-
-function addStudent(data) {
-  const sheet = getSheet();
-  const newId = new Date().getTime().toString(); // Simple unique ID
-  const enrollmentDate = new Date(data.enrollmentDate).toISOString();
-  const dueDate = new Date(data.dueDate).toISOString();
-
-  const newRow = [
-    newId,
-    data.name,
-    data.age,
-    data.address,
-    data.phone,
-    data.feesAmount,
+  const updatedRowData = {
+    ...studentData,
     enrollmentDate,
-    dueDate,
-    data.feesStatus
-  ];
-  sheet.appendRow(newRow);
-  return { id: newId };
+    dueDate
+  };
+  
+  const newRow = headers.map(header => updatedRowData[header]);
+  sheet.getRange(rowNumber, 1, 1, newRow.length).setValues([newRow]);
+
+  return ContentService.createTextOutput(JSON.stringify({ status: "success", data: studentData }))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
-function updateStudent(data) {
-  const sheet = getSheet();
-  const sheetData = getSheetData();
-  const headers = sheetData[0];
-  const idColumnIndex = headers.indexOf('id');
-  
-  if (idColumnIndex === -1) {
-    throw new Error("Column 'id' not found.");
+function deleteStudent(sheet, payload) {
+  const rowNumber = findRowById(sheet, payload.id);
+  if (rowNumber === -1) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Student not found" }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
-
-  for (let i = 1; i < sheetData.length; i++) {
-    if (sheetData[i][idColumnIndex] == data.id) {
-      const enrollmentDate = data.enrollmentDate ? new Date(data.enrollmentDate).toISOString() : sheetData[i][headers.indexOf('enrollmentDate')];
-      const dueDate = data.dueDate ? new Date(data.dueDate).toISOString() : sheetData[i][headers.indexOf('dueDate')];
-      
-      const updatedRow = [
-        data.id,
-        data.name || sheetData[i][headers.indexOf('name')],
-        data.age || sheetData[i][headers.indexOf('age')],
-        data.address || sheetData[i][headers.indexOf('address')],
-        data.phone || sheetData[i][headers.indexOf('phone')],
-        data.feesAmount || sheetData[i][headers.indexOf('feesAmount')],
-        enrollmentDate,
-        dueDate,
-        data.feesStatus || sheetData[i][headers.indexOf('feesStatus')]
-      ];
-      
-      // Re-order based on header
-      const finalRow = headers.map(header => {
-         const indexInUpdated = ['id', 'name', 'age', 'address', 'phone', 'feesAmount', 'enrollmentDate', 'dueDate', 'feesStatus'].indexOf(header);
-         return updatedRow[indexInUpdated];
-      });
-
-      sheet.getRange(i + 1, 1, 1, headers.length).setValues([finalRow]);
-      return { id: data.id, status: 'updated' };
-    }
-  }
-  throw new Error(`Student with id ${data.id} not found.`);
-}
-
-
-function deleteStudent(data) {
-  const sheet = getSheet();
-  const sheetData = getSheetData();
-  const idColumnIndex = sheetData[0].indexOf('id');
-
-  if (idColumnIndex === -1) {
-    throw new Error("Column 'id' not found.");
-  }
-
-  for (let i = sheetData.length - 1; i >= 1; i--) {
-    if (sheetData[i][idColumnIndex] == data.id) {
-      sheet.deleteRow(i + 1);
-      return { id: data.id, status: 'deleted' };
-    }
-  }
-  
-  // If the loop completes and we haven't found the student
-  throw new Error(`Student with id ${data.id} not found for deletion.`);
+  sheet.deleteRow(rowNumber);
+  return ContentService.createTextOutput(JSON.stringify({ status: "success", data: { id: payload.id } }))
+    .setMimeType(ContentService.MimeType.JSON);
 }

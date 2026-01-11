@@ -59,8 +59,8 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
       address: student?.address || '',
       phone: student?.phone || '',
       feesAmount: student?.feesAmount || undefined,
-      enrollmentDate: student?.enrollmentDate || undefined,
-      dueDate: student?.dueDate || undefined,
+      enrollmentDate: student?.enrollmentDate ? new Date(student.enrollmentDate) : undefined,
+      dueDate: student?.dueDate ? new Date(student.dueDate) : undefined,
       feesStatus: student?.feesStatus || 'Due',
     },
   });
@@ -70,7 +70,7 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
         const formData = new FormData();
         Object.entries(values).forEach(([key, value]) => {
             if (value instanceof Date) {
-                formData.append(key, value.toISOString());
+                formData.append(key, format(value, 'yyyy-MM-dd'));
             } else {
                 formData.append(key, String(value));
             }

@@ -38,8 +38,8 @@ export async function getStudents(): Promise<Student[]> {
       ...student,
       age: parseInt(student.age, 10),
       feesAmount: parseFloat(student.feesAmount),
-      enrollmentDate: new Date(student.enrollmentDate),
-      dueDate: new Date(student.dueDate),
+      enrollmentDate: student.enrollmentDate ? new Date(student.enrollmentDate) : null,
+      dueDate: student.dueDate ? new Date(student.dueDate) : null,
     })).sort((a: Student, b: Student) => a.name.localeCompare(b.name));
   } catch (err) {
     console.error('Error fetching students from Google Apps Script:', err);
