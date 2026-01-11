@@ -9,7 +9,7 @@ let students: Student[] = [
     phone: '9876543210',
     feesAmount: 500,
     enrollmentDate: new Date('2023-04-15'),
-    dueDate: new Date(new Date().setDate(new Date().getDate() + 10)),
+    dueDate: new Date('2024-08-10'),
     feesStatus: 'Paid',
   },
   {
@@ -20,7 +20,7 @@ let students: Student[] = [
     phone: '9123456780',
     feesAmount: 500,
     enrollmentDate: new Date('2023-05-20'),
-    dueDate: new Date(new Date().setDate(new Date().getDate() - 5)),
+    dueDate: new Date('2024-07-26'),
     feesStatus: 'Due',
   },
   {
@@ -31,7 +31,7 @@ let students: Student[] = [
     phone: '8765432109',
     feesAmount: 500,
     enrollmentDate: new Date('2024-01-10'),
-    dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
+    dueDate: new Date('2024-08-30'),
     feesStatus: 'Paid',
   },
   {
@@ -42,7 +42,7 @@ let students: Student[] = [
     phone: '7890123456',
     feesAmount: 500,
     enrollmentDate: new Date('2023-11-01'),
-    dueDate: new Date(new Date().setDate(new Date().getDate() + 5)),
+    dueDate: new Date('2024-08-05'),
     feesStatus: 'Due',
   },
   {
@@ -53,7 +53,7 @@ let students: Student[] = [
     phone: '6789012345',
     feesAmount: 500,
     enrollmentDate: new Date('2024-02-25'),
-    dueDate: new Date(new Date().setDate(new Date().getDate() - 15)),
+    dueDate: new Date('2024-07-16'),
     feesStatus: 'Due',
   },
 ];
