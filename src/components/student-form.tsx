@@ -37,14 +37,14 @@ const StudentFormSchema = z.object({
   feesAmount: z.coerce
     .number({ invalid_type_error: 'Fees must be a number.' })
     .positive({ message: 'Fees must be a positive amount.' }),
-  enrollmentDate: z.date({ required_error: 'Enrollment date is required.' }),
-  dueDate: z.date({ required_error: 'Due date is required.' }),
+  enrollmentDate: z.string().min(1, { message: 'Enrollment date is required.' }),
+  dueDate: z.string().min(1, { message: 'Due date is required.' }),
   feesStatus: z.enum(['Paid', 'Due'], { required_error: 'Fee status is required.' }),
 });
 
 type StudentFormProps = {
   student: Student | null;
-  onSuccess: () => void;
+  onSuccess: (students: Student[]) => void;
 };
 
 export function StudentForm({ student, onSuccess }: StudentFormProps) {
@@ -59,8 +59,8 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
       address: student?.address || '',
       phone: student?.phone || '',
       feesAmount: student?.feesAmount || undefined,
-      enrollmentDate: student?.enrollmentDate ? new Date(student.enrollmentDate) : undefined,
-      dueDate: student?.dueDate ? new Date(student.dueDate) : undefined,
+      enrollmentDate: student?.enrollmentDate ? format(new Date(student.enrollmentDate), 'yyyy-MM-dd') : '',
+      dueDate: student?.dueDate ? format(new Date(student.dueDate), 'yyyy-MM-dd') : '',
       feesStatus: student?.feesStatus || 'Due',
     },
   });
@@ -69,11 +69,7 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
     startTransition(async () => {
         const formData = new FormData();
         Object.entries(values).forEach(([key, value]) => {
-            if (value instanceof Date) {
-                formData.append(key, format(value, 'yyyy-MM-dd'));
-            } else {
-                formData.append(key, String(value));
-            }
+            formData.append(key, String(value));
         });
 
       const result = await saveStudentAction(student?.id, formData);
@@ -88,7 +84,9 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
           title: 'Success!',
           description: result.message || `Student ${student ? 'updated' : 'added'} successfully.`,
         });
-        onSuccess();
+        if (result.students) {
+          onSuccess(result.students);
+        }
       }
     });
   };
@@ -172,8 +170,7 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
                   <Input
                     type="date"
                     className="w-full"
-                    value={field.value ? format(field.value, 'yyyy-MM-dd') : ''}
-                    onChange={(e) => field.onChange(new Date(e.target.value))}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
@@ -190,8 +187,7 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
                    <Input
                     type="date"
                     className="w-full"
-                    value={field.value ? format(field.value, 'yyyy-MM-dd') : ''}
-                    onChange={(e) => field.onChange(new Date(e.target.value))}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />

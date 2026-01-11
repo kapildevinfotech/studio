@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { addStudent, deleteStudent, updateStudent } from '@/lib/data';
+import { addStudent, deleteStudent, updateStudent, getStudents } from '@/lib/data';
 import { revalidatePath } from 'next/cache';
 import type { Student } from '@/lib/definitions';
 
@@ -17,8 +17,8 @@ const StudentSchema = z.object({
   feesAmount: z.coerce
     .number({ invalid_type_error: 'Fees must be a number.' })
     .positive({ message: 'Fees must be a positive amount.' }),
-  enrollmentDate: z.date({ required_error: 'Enrollment date is required.' }),
-  dueDate: z.date({ required_error: 'Due date is required.' }),
+  enrollmentDate: z.string().min(1, { message: 'Enrollment date is required.' }),
+  dueDate: z.string().min(1, { message: 'Due date is required.' }),
   feesStatus: z.enum(['Paid', 'Due']),
 });
 
@@ -27,6 +27,7 @@ export type FormState = {
     [key in keyof Omit<Student, 'id'>]?: string[];
   } & { server?: string };
   message?: string;
+  students?: Student[];
 };
 
 export async function saveStudentAction(
@@ -41,8 +42,8 @@ export async function saveStudentAction(
     address: values.address,
     phone: values.phone,
     feesAmount: values.feesAmount,
-    enrollmentDate: values.enrollmentDate ? new Date(values.enrollmentDate as string) : undefined,
-    dueDate: values.dueDate ? new Date(values.dueDate as string) : undefined,
+    enrollmentDate: values.enrollmentDate,
+    dueDate: values.dueDate,
     feesStatus: values.feesStatus,
   });
 
@@ -59,15 +60,21 @@ export async function saveStudentAction(
     } else {
       await addStudent(validatedFields.data);
     }
+    
+    revalidatePath('/');
+    const students = await getStudents();
+
+    return { 
+      message: `Successfully ${id ? 'updated' : 'added'} student.`,
+      students,
+    };
+
   } catch (e) {
     return {
-        errors: { server: "An error occurred while saving the student data." },
+        errors: { server: ["An error occurred while saving the student data."] },
         message: 'Failed to save student data.',
     };
   }
-
-  revalidatePath('/');
-  return { message: `Successfully ${id ? 'updated' : 'added'} student.` };
 }
 
 
@@ -75,7 +82,8 @@ export async function deleteStudentAction(id: string) {
     try {
         await deleteStudent(id);
         revalidatePath('/');
-        return { message: "Student deleted successfully." };
+        const students = await getStudents();
+        return { message: "Student deleted successfully.", students };
     } catch (e) {
         return { message: "Failed to delete student." };
     }

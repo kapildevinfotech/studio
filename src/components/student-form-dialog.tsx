@@ -14,10 +14,12 @@ type StudentFormDialogProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   student: Student | null;
+  onSuccess: (students: Student[]) => void;
 };
 
-export function StudentFormDialog({ isOpen, onOpenChange, student }: StudentFormDialogProps) {
-  const handleSuccess = () => {
+export function StudentFormDialog({ isOpen, onOpenChange, student, onSuccess }: StudentFormDialogProps) {
+  const handleSuccess = (students: Student[]) => {
+    onSuccess(students);
     onOpenChange(false);
   };
 

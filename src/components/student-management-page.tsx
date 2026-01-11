@@ -41,7 +41,7 @@ export function StudentManagementPage({ initialStudents }: { initialStudents: St
     return students.filter(
       (student) =>
         student.name.toLowerCase().includes(filter.toLowerCase()) ||
-        student.phone.includes(filter) ||
+        String(student.phone).includes(filter) ||
         student.address.toLowerCase().includes(filter.toLowerCase())
     );
   }, [students, filter]);
@@ -65,11 +65,14 @@ export function StudentManagementPage({ initialStudents }: { initialStudents: St
     if (!studentToDelete) return;
     startTransition(async () => {
       const result = await deleteStudentAction(studentToDelete);
-      if (result.message) {
+      if (result.message.includes('Success')) {
         toast({
           title: 'Success',
           description: result.message,
         });
+        if (result.students) {
+          setStudents(result.students);
+        }
       } else {
         toast({
           variant: 'destructive',
@@ -80,6 +83,10 @@ export function StudentManagementPage({ initialStudents }: { initialStudents: St
       setIsDeleteAlertOpen(false);
       setStudentToDelete(null);
     });
+  };
+
+  const handleSuccess = (updatedStudents: Student[]) => {
+    setStudents(updatedStudents);
   };
 
   return (
@@ -108,6 +115,7 @@ export function StudentManagementPage({ initialStudents }: { initialStudents: St
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
         student={editingStudent}
+        onSuccess={handleSuccess}
       />
 
       <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
