@@ -68,12 +68,12 @@ export function StudentTable({ students, onEdit, onDelete }: StudentTableProps) 
                 </div>
               </TableCell>
               <TableCell className="hidden text-muted-foreground sm:table-cell">
-                {format(student.enrollmentDate, 'dd MMM, yyyy')}
+                {format(student.enrollmentDate, 'dd/MM/yyyy')}
               </TableCell>
               <TableCell className={cn(
                 student.feesStatus === 'Due' && isOverdue(student.dueDate) && 'text-destructive font-semibold'
               )}>
-                {format(student.dueDate, 'dd MMM, yyyy')}
+                {format(student.dueDate, 'dd/MM/yyyy')}
               </TableCell>
               <TableCell className="text-right">
                 <DropdownMenu>
