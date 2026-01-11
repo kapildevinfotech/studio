@@ -171,6 +171,7 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
                     type="date"
                     className="w-full"
                     {...field}
+                    value={field.value ? format(new Date(field.value), 'yyyy-MM-dd') : ''}
                   />
                 </FormControl>
                 <FormMessage />
@@ -188,6 +189,7 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
                     type="date"
                     className="w-full"
                     {...field}
+                    value={field.value ? format(new Date(field.value), 'yyyy-MM-dd') : ''}
                   />
                 </FormControl>
                 <FormMessage />
