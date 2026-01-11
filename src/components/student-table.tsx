@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash2, IndianRupee } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatCurrency, cn } from '@/lib/utils';
 
@@ -39,7 +39,12 @@ export function StudentTable({ students, onEdit, onDelete }: StudentTableProps) 
         <TableRow>
           <TableHead className="w-[200px]">Name</TableHead>
           <TableHead className="hidden md:table-cell">Contact</TableHead>
-          <TableHead>Fees</TableHead>
+          <TableHead>
+            <div className='flex items-center gap-2'>
+                <IndianRupee size={16} />
+                <span>Fees</span>
+            </div>
+          </TableHead>
           <TableHead className="hidden sm:table-cell">Enrollment</TableHead>
           <TableHead>Due Date</TableHead>
           <TableHead className="text-right w-[50px]">Actions</TableHead>
