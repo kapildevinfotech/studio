@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'EduDrive Manager',
+  title: 'Digital Library',
   description: 'Manage student details for your digital library.',
 };
 

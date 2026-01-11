@@ -8,7 +8,7 @@ export default async function Home() {
   return (
     <div className="container relative pb-10">
       <PageHeader>
-        <PageHeaderHeading>EduDrive Manager</PageHeaderHeading>
+        <PageHeaderHeading>Digital Library</PageHeaderHeading>
         <PageHeaderDescription>
           Seamlessly manage student details, enrollment, and fee payments.
         </PageHeaderDescription>
