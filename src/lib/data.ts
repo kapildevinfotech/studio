@@ -20,6 +20,12 @@ const handleApiResponse = async (response: Response) => {
         return result.data;
     } catch (e) {
         console.error("Failed to parse JSON. This might be an issue with your Google Apps Script deployment. Make sure it's deployed to be accessible by 'anyone' and is returning a proper JSON response.", text);
+        // The response is likely an HTML error page from Google.
+        if (text.includes('<!doctype html>')) {
+            throw new Error(
+                'Invalid response from Google Apps Script. Please ensure your SCRIPT_URL is correct and the script is deployed for "anyone" to access.'
+            );
+        }
         throw new Error('Invalid JSON response from server.');
     }
 };
@@ -37,6 +43,7 @@ export async function getStudents(): Promise<Student[]> {
     return data.map((student: any) => ({
       ...student,
       age: parseInt(student.age, 10),
+      phone: String(student.phone),
       feesAmount: parseFloat(student.feesAmount),
       enrollmentDate: student.enrollmentDate ? new Date(student.enrollmentDate) : null,
       dueDate: student.dueDate ? new Date(student.dueDate) : null,
