@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import type { Student, StudentFormValues } from '@/lib/definitions';
+import type { Student } from '@/lib/definitions';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,6 +48,15 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
 
+  const formatDateForInput = (date: Date | null) => {
+    if (!date) return '';
+    try {
+      return format(date, 'yyyy-MM-dd');
+    } catch {
+      return '';
+    }
+  };
+
   const form = useForm<z.infer<typeof StudentFormSchema>>({
     resolver: zodResolver(StudentFormSchema),
     defaultValues: {
@@ -56,8 +65,8 @@ export function StudentForm({ student, onSuccess }: StudentFormProps) {
       address: student?.address || '',
       phone: student?.phone || '',
       feesAmount: student?.feesAmount || undefined,
-      enrollmentDate: student?.enrollmentDate ? student.enrollmentDate.split('T')[0] : '',
-      dueDate: student?.dueDate ? student.dueDate.split('T')[0] : '',
+      enrollmentDate: formatDateForInput(student?.enrollmentDate ?? null),
+      dueDate: formatDateForInput(student?.dueDate ?? null),
       feesStatus: student?.feesStatus || 'Due',
     },
   });

@@ -5,8 +5,8 @@ export type Student = {
   address: string;
   phone: string;
   feesAmount: number;
-  enrollmentDate: string;
-  dueDate: string;
+  enrollmentDate: Date | null;
+  dueDate: Date | null;
   feesStatus: 'Paid' | 'Due';
 };
 
